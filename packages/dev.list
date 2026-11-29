@@ -21,12 +21,11 @@ apparmor                        # AppArmor
 apparmor-utils                  # AppArmor
 sqlite3                         # Databases
 sqlitebrowser                   # Databases
-software-properties-common      # Essential tools
 build-essential                 # Essential tools
 autoconf                        # Essential tools
 automake                        # Essential tools
 libtool                         # Essential tools
-pkg-config                      # Essential tools
+pkgconf                         # Essential tools
 libmpv-dev                      # Video development
 perl                            # Perl
 chromium                        # Core browser
