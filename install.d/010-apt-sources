@@ -53,6 +53,8 @@ SOURCES
 # Left from the old filename.
 as_root rm -f /etc/apt/sources.list.d/debian.sources
 
+# Firefox exists only in unstable and often needs an nss or nspr that testing lacks, so the
+# three follow unstable together, which also lets an installed Firefox upgrade.
 as_root tee /etc/apt/preferences.d/dreamweaver.pref >/dev/null <<'PREFS'
 Package: *
 Pin: release a=testing
@@ -61,6 +63,10 @@ Pin-Priority: 990
 Package: *
 Pin: release a=unstable
 Pin-Priority: 10
+
+Package: src:firefox src:nss src:nspr
+Pin: release a=unstable
+Pin-Priority: 990
 
 Package: *
 Pin: release a=stable
