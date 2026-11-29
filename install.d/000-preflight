@@ -29,6 +29,10 @@ if ! ping -c 2 -W 5 gnu.org >/dev/null 2>&1; then
 fi
 
 log "distribution: ${DW_DISTRO}"
-log "init: ${DW_SYSTEMD:+systemd}${DW_SYSTEMD:-sysvinit}"
+if [ -n "${DW_SYSTEMD}" ]; then
+	log 'init: systemd'
+else
+	log 'init: sysvinit'
+fi
 log "user: ${DW_USER} (${DW_HOME})"
 log "mirror: ${DW_MIRROR}"
