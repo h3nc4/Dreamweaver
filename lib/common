@@ -107,9 +107,16 @@ dw_distro() {
 	fi
 }
 
+# Asks what /sbin/init will boot, since the image install runs in a chroot whose PID 1 is
+# the installer's. A container has no /sbin/init, so PID 1 answers there.
 dw_has_systemd() {
-	[ "$(cat /proc/1/comm 2>/dev/null)" = 'systemd' ] ||
-		{ [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; }
+	if [ -e /sbin/init ]; then
+		case "$(readlink -f /sbin/init)" in
+		*/systemd) return 0 ;;
+		*) return 1 ;;
+		esac
+	fi
+	[ "$(cat /proc/1/comm 2>/dev/null)" = 'systemd' ]
 }
 
 DW_DISTRO="${DW_DISTRO:-$(dw_distro)}"
