@@ -33,7 +33,12 @@ chroot /target dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version} ${sou
 {
 	echo DREAMWEAVER-PACKAGES-BEGIN
 	cat /tmp/dw-packages.profile "${list}"
-	echo "DREAMWEAVER-PACKAGES-END $(wc -l <"${list}")"
 } >/dev/console
+
+# Console writes from elsewhere can split a line, so scripts/read-packages.sh gets three tries.
+count="$(wc -l <"${list}")"
+for _ in 1 2 3; do
+	echo "DREAMWEAVER-PACKAGES-END [${count}]" >/dev/console
+done
 
 exit 0
