@@ -111,7 +111,7 @@ Dreamweaver is also built as Debian packages, from the sources in `deb/`:
 
 - **`dreamweaver-base`**: the `os-release` identity, `/etc/issue` and the GRUB defaults. It diverts the files `base-files` owns, so removing it brings them back.
 - **`dreamweaver-branding`**: the wallpaper and the GRUB background.
-- **`dreamweaver-archive-keyring`** and **`dreamweaver-apt-source`**: the signing key and the sources entry for `apt.h3nc4.com`.
+- **`dreamweaver-archive-keyring`** and **`dreamweaver-apt-source`**: the signing key and the sources entry for the `dreamweaver` suite of `apt.h3nc4.com`, which serves both bases.
 - **`dreamweaver-<set>`**: one metapackage per file in `packages/`, which pulls in that set.
 
 The packages are not published yet, so the images and the script remain the way to install Dreamweaver.
