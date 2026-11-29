@@ -96,6 +96,64 @@ else
 	fail=1
 fi
 
+echo "read-packages.sh"
+
+# serial_log <file> <END line>... writes an install log with three packages.
+serial_log() {
+	_log="$1"
+	shift
+	{
+		echo 'Installing the base system'
+		echo 'DREAMWEAVER-PACKAGES-BEGIN'
+		echo "DW_INSTALL_FLAGS=' -x'"
+		printf 'ii  bash 5.2.37-2 bash 5.2.37-2 https://example.org/\r\n'
+		echo 'ii  apt 3.0.3 apt 3.0.3 https://example.org/'
+		echo 'ii  base-passwd 3.6.7 base-passwd 3.6.7'
+		printf '%s\n' "$@"
+		echo 'Requesting system reboot'
+	} >"${_log}"
+}
+
+# expect_count <description> <want status> <want output> <log>
+expect_count() {
+	_status=0
+	_out="$(scripts/read-packages.sh "$4" "${WORK}/pkgs" 2>"${WORK}/pkgs.err")" || _status=$?
+	if [ "${_status}" -eq "$2" ] && [ "${_out}" = "$3" ]; then
+		echo "  ok    $1"
+	else
+		echo "  FAIL  $1" >&2
+		echo "        status ${_status}, printed '${_out}', said: $(cat "${WORK}/pkgs.err")" >&2
+		fail=1
+	fi
+}
+
+serial_log "${WORK}/clean.log" 'DREAMWEAVER-PACKAGES-END [3]' \
+	'DREAMWEAVER-PACKAGES-END [3]' 'DREAMWEAVER-PACKAGES-END [3]'
+expect_count "a clean list passes" 0 3 "${WORK}/clean.log"
+expect_line "the list keeps package lines only" "${WORK}/pkgs.txt" 'ii  bash 5.2.37-2 bash 5.2.37-2 https://example.org/'
+expect_line "the raw list keeps the profile" "${WORK}/pkgs.raw" "DW_INSTALL_FLAGS=' -x'"
+
+serial_log "${WORK}/split.log" 'DREAMWEAVER-PACKAGES-END [1[   42.1] random: crng init done' \
+	'[   42.2] systemd[1]: DREAMWEAVER-PACKAGES-END [3]' 'DREAMWEAVER-PACKAGES-END [3]'
+expect_count "a count split by console noise is read from another copy" 0 3 "${WORK}/split.log"
+
+serial_log "${WORK}/garbled.log" 'DREAMWEAVER-PACKAGES-END [1^[[2J' \
+	'DREAMWEAVER-PACKAGES-END 3' 'DREAMWEAVER-PACKAGES-END [x]'
+expect_count "no readable count is tolerated" 0 3 "${WORK}/garbled.log"
+if grep -q 'no readable package count' "${WORK}/pkgs.err"; then
+	echo "  ok    no readable count warns"
+else
+	echo "  FAIL  no readable count warns" >&2
+	fail=1
+fi
+
+serial_log "${WORK}/lost.log" 'DREAMWEAVER-PACKAGES-END [4]' \
+	'DREAMWEAVER-PACKAGES-END [4[   42.1] noise' 'DREAMWEAVER-PACKAGES-END [4]'
+expect_count "a lost package line fails" 1 '' "${WORK}/lost.log"
+
+serial_log "${WORK}/none.log"
+expect_count "a log without the list fails" 1 '' "${WORK}/none.log"
+
 echo "release-notes.sh"
 
 # A git hook exports these, and they would point the scratch repository at the real one.
