@@ -92,7 +92,7 @@ Installing on an already running system, the same choices are flags:
 - **`-x`**: install the Xorg session. The default unless `-h` is given.
 - **`-m <mirror>`**: use this one Debian or Devuan mirror. If omitted, the default is:
   - `https://deb.debian.org/debian/` on Debian, or
-  - on Devuan, the HTTPS mirrors in `mirrors/devuan.list`, installed as `/etc/apt/mirrors/devuan.list` and read through apt's `mirror+file:` method. It lists only mirrors that serve Debian's packages themselves rather than redirecting to `deb.debian.org`, and `scripts/devuan-mirrors.sh` regenerates it.
+  - on Devuan, the HTTPS mirrors in `mirrors/devuan.list`, installed as `/etc/apt/mirrors/devuan.list` and read through apt's `mirror+file:` method. It lists only mirrors that serve Debian's packages themselves rather than redirecting to `deb.debian.org`, and `scripts/devuan-mirrors.sh` regenerates it. The install leaves out any mirror that cannot serve its `InRelease` within a few seconds, and installs the whole list when none can.
 
 The installation is a set of numbered steps under `install.d/`, and any of them can be run on its own. Running `./install` again is safe. Each step is written so that a second run repeats only what a first run left undone.
 
@@ -111,7 +111,7 @@ Dreamweaver is also built as Debian packages, from the sources in `deb/`:
 
 - **`dreamweaver-base`**: the `os-release` identity, `/etc/issue` and the GRUB defaults. It diverts the files `base-files` owns, so removing it brings them back.
 - **`dreamweaver-branding`**: the wallpaper and the GRUB background.
-- **`dreamweaver-archive-keyring`** and **`dreamweaver-apt-source`**: the signing key and the sources entry for `apt.h3nc4.com`.
+- **`dreamweaver-archive-keyring`** and **`dreamweaver-apt-source`**: the signing key and the sources entry for the `dreamweaver` suite of `apt.h3nc4.com`, which serves both bases.
 - **`dreamweaver-<set>`**: one metapackage per file in `packages/`, which pulls in that set.
 
 The packages are not published yet, so the images and the script remain the way to install Dreamweaver.

@@ -17,8 +17,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-# Keeps the active HTTPS mirrors that serve a Debian-origin .deb themselves. Some answer
-# those with a 302 to deb.debian.org, which apt follows silently.
+# Keeps the active HTTPS mirrors that serve a Debian-origin .deb themselves and the whole
+# stable index in time. Some answer those debs with a 302 to deb.debian.org, which apt
+# follows silently, and some pass a HEAD but stall a real transfer.
 
 set -e
 
@@ -28,22 +29,25 @@ SOURCE='https://pkgmaster.devuan.org/mirror_list.txt'
 INDEX='https://pkgmaster.devuan.org/merged/dists/stable/main/binary-amd64/Packages.gz'
 PROBE=''
 OUT='mirrors/devuan.list'
+TIME_LIMIT='30'
 
 usage() {
 	cat >&2 <<-EOF
-		Usage: $0 [-p <pool path>] [-o <file>]
+		Usage: $0 [-p <pool path>] [-o <file>] [-t <seconds>]
 
 		  -p  Debian-origin file each mirror must serve (default: hello in stable)
 		  -o  where to write the list (default: ${OUT})
+		  -t  time each mirror gets to serve the stable index (default: ${TIME_LIMIT})
 	EOF
 	exit 1
 }
 
 OPTIND=1
-while getopts 'p:o:' opt; do
+while getopts 'p:o:t:' opt; do
 	case "${opt}" in
 	p) PROBE="${OPTARG}" ;;
 	o) OUT="${OPTARG}" ;;
+	t) TIME_LIMIT="${OPTARG}" ;;
 	*) usage ;;
 	esac
 done
@@ -56,9 +60,15 @@ for tool in curl gzip; do
 	}
 done
 
+case "${TIME_LIMIT}" in
+'' | *[!0-9]* | 0) usage ;;
+*) ;;
+esac
+
 LIST="$(mktemp)"
 FOUND="$(mktemp)"
-trap 'rm -f "${LIST}" "${FOUND}"' EXIT
+FETCHED="$(mktemp)"
+trap 'rm -f "${LIST}" "${FOUND}" "${FETCHED}"' EXIT
 
 curl -fsS --max-time 60 -o "${LIST}" "${SOURCE}"
 
@@ -103,15 +113,30 @@ status() {
 	curl -sS -o /dev/null -I --max-time 20 -w '%{http_code}' "$1" 2>/dev/null || echo 000
 }
 
+# The whole index under the limit, which is about 13 MB and so a floor near 450 kB/s at 30 s.
+# A timeout or a truncated body reads as 000.
+index() {
+	if curl -sS -o "${FETCHED}" --max-time "${TIME_LIMIT}" "$1" 2>/dev/null &&
+		gzip -t "${FETCHED}" 2>/dev/null; then
+		echo 200
+	else
+		echo 000
+	fi
+}
+
 for base in ${candidates}; do
 	url="https://${base}/merged"
 	release="$(status "${url}/dists/stable/InRelease")"
 	deb="$(status "${url}/${PROBE}")"
+	packages=-
 	if [ "${release}" = 200 ] && [ "${deb}" = 200 ]; then
+		packages="$(index "${url}/dists/stable/main/binary-amd64/Packages.gz")"
+	fi
+	if [ "${packages}" = 200 ]; then
 		echo "ok      ${url}"
 		printf '%s\n' "${url}" >>"${FOUND}"
 	else
-		echo "reject  ${url} (InRelease ${release}, ${PROBE##*/} ${deb})"
+		echo "reject  ${url} (InRelease ${release}, ${PROBE##*/} ${deb}, Packages.gz ${packages})"
 	fi
 done
 

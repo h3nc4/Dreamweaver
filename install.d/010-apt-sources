@@ -22,8 +22,28 @@ fi
 # The Devuan default. deb.devuan.org round-robins to mirrors that may redirect Debian's
 # packages to deb.debian.org, which the list leaves out.
 if [ -n "${DW_MIRROR_LIST}" ] && [ "${DW_MIRROR}" = "mirror+file:${DW_MIRROR_LIST}" ]; then
+	# The mirror method retries every file on a mirror that stalls, so one that cannot serve
+	# its InRelease in a few seconds is left out, unless none can.
+	full="${DW_ROOT}/mirrors/${DW_DISTRO}.list"
+	probe="$(mktemp -d)"
+	while IFS= read -r line; do
+		url="${line%%[[:space:]]*}"
+		[ -n "${url}" ] || continue
+		if timeout 10 /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=5 \
+			download-file "${url}/dists/stable/InRelease" "${probe}/InRelease" >/dev/null 2>&1; then
+			printf '%s\n' "${line}" >>"${probe}/list"
+		else
+			warn "mirror did not answer, leaving it out: ${url}"
+		fi
+		rm -f "${probe}/InRelease"
+	done <"${full}"
+	if [ ! -s "${probe}/list" ]; then
+		warn 'no mirror answered, installing the whole list'
+		cp "${full}" "${probe}/list"
+	fi
 	as_root mkdir -p "$(dirname "${DW_MIRROR_LIST}")"
-	as_root install -m 644 "${DW_ROOT}/mirrors/${DW_DISTRO}.list" "${DW_MIRROR_LIST}"
+	as_root install -m 644 "${probe}/list" "${DW_MIRROR_LIST}"
+	rm -rf "${probe}"
 elif [ -n "${DW_MIRROR_LIST}" ]; then
 	as_root rm -f "${DW_MIRROR_LIST}"
 fi
@@ -53,6 +73,8 @@ SOURCES
 # Left from the old filename.
 as_root rm -f /etc/apt/sources.list.d/debian.sources
 
+# Firefox exists only in unstable and often needs an nss or nspr that testing lacks, so the
+# three follow unstable together, which also lets an installed Firefox upgrade.
 as_root tee /etc/apt/preferences.d/dreamweaver.pref >/dev/null <<'PREFS'
 Package: *
 Pin: release a=testing
@@ -61,6 +83,10 @@ Pin-Priority: 990
 Package: *
 Pin: release a=unstable
 Pin-Priority: 10
+
+Package: src:firefox src:nss src:nspr
+Pin: release a=unstable
+Pin-Priority: 990
 
 Package: *
 Pin: release a=stable
@@ -71,6 +97,12 @@ as_root rm -f /etc/apt/preferences.d/unstable.pref
 as_root tee /etc/apt/apt.conf.d/99norecommends >/dev/null <<'CONF'
 APT::Install-Recommends "0";
 APT::Install-Suggests "0";
+CONF
+
+# A mirror that accepts and then goes silent holds every file until this runs out, four
+# tries each, before the mirror method moves on to the next.
+as_root tee /etc/apt/apt.conf.d/99timeout >/dev/null <<'CONF'
+Acquire::https::Timeout "10";
 CONF
 
 # Games needs contrib and non-free, and re-running this resets them, so it is applied here.
