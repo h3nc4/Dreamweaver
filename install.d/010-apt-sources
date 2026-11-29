@@ -73,6 +73,12 @@ APT::Install-Recommends "0";
 APT::Install-Suggests "0";
 CONF
 
+# A mirror that accepts and then goes silent holds every file until this runs out, four
+# tries each, before the mirror method moves on to the next.
+as_root tee /etc/apt/apt.conf.d/99timeout >/dev/null <<'CONF'
+Acquire::https::Timeout "10";
+CONF
+
 # Games needs contrib and non-free, and re-running this resets them, so it is applied here.
 if enabled "${DW_GAMES}"; then
 	as_root sed -i 's/^Components: main non-free-firmware$/Components: main contrib non-free non-free-firmware/' \
