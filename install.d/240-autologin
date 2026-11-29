@@ -27,10 +27,6 @@ fi
 
 [ -f /etc/inittab ] || skip 'no /etc/inittab and no systemd'
 
-# d-i comments out the VT gettys when it installs over a serial console, leaving tty1 with
-# no login, and the session starts from tty1.
-as_root sed -i 's|^#\([1-6]:[0-9]*:respawn:/sbin/getty .*tty[1-6]\)$|\1|' /etc/inittab
-
 # Guarded: a second sed pass would insert --autologin twice.
 if grep -q -- '--autologin' /etc/inittab; then
 	skip 'inittab already has autologin'
