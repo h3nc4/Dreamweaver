@@ -31,6 +31,11 @@ PROBE=''
 OUT='mirrors/devuan.list'
 TIME_LIMIT='30'
 
+# Hosts that pass the probes below but stall a real install, one per line with its reason.
+EXCLUDE='
+devuan.envisagecloud.net.za	held an unattended install for 35 minutes on a silent connection
+'
+
 usage() {
 	cat >&2 <<-EOF
 		Usage: $0 [-p <pool path>] [-o <file>] [-t <seconds>]
@@ -126,6 +131,11 @@ index() {
 
 for base in ${candidates}; do
 	url="https://${base}/merged"
+	reason="$(printf '%s\n' "${EXCLUDE}" | awk -F '\t' -v h="${base%%/*}" '$1 == h { print $2 }')"
+	if [ -n "${reason}" ]; then
+		echo "exclude ${url} (${reason})"
+		continue
+	fi
 	release="$(status "${url}/dists/stable/InRelease")"
 	deb="$(status "${url}/${PROBE}")"
 	packages=-
