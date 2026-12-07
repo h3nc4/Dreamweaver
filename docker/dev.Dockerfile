@@ -32,7 +32,7 @@ ARG DEVUAN_CD_FINGERPRINT="185E56E98DA03B6CEADAC81983161D4768BE620B"
 
 ################################################################################
 # Debian main stage
-FROM debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2 AS main
+FROM docker.io/library/debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2 AS main
 ARG USER
 ARG UID
 ARG GID
@@ -171,6 +171,7 @@ RUN rm -rf /var/log/* /tmp/*
 # Final squash image.
 FROM scratch AS final
 ARG USER
+LABEL org.opencontainers.image.source="https://github.com/h3nc4/Dreamweaver"
 ENV USER="${USER}" \
   LANG="en_US.UTF-8" \
   LC_ALL="en_US.UTF-8" \

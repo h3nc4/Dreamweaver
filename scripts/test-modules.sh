@@ -71,8 +71,8 @@ done
 shift $((OPTIND - 1))
 
 case "${DISTRO}" in
-debian) BASE="${BASE:-debian:trixie}" ;;
-devuan) BASE="${BASE:-dyne/devuan:excalibur}" ;;
+debian) BASE="${BASE:-docker.io/library/debian:trixie}" ;;
+devuan) BASE="${BASE:-docker.io/dyne/devuan:excalibur}" ;;
 *)
 	echo "$0: unknown distribution '${DISTRO}'" >&2
 	exit 1

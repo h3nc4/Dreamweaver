@@ -34,7 +34,8 @@
     {
       "description": "A new Debian base for the dev image is a deliberate choice, not a bump",
       "matchPackageNames": [
-        "debian"
+        "debian",
+        "docker.io/library/debian"
       ],
       "matchUpdateTypes": [
         "major"
