@@ -20,7 +20,7 @@
 # The final stage is FROM scratch, making the ISO the whole output, which
 # `--output type=local,dest=.` drops in the working directory.
 
-ARG DEV_IMAGE="h3nc4/dreamweaver-dev"
+ARG DEV_IMAGE="ghcr.io/h3nc4/dreamweaver-dev"
 ARG DEV_IMAGE_TAG="latest@sha256:c8490289721233688638bcdad97f963822ce7ed0fdf7e8f4ffe1aaa8ec22c86c"
 
 FROM ${DEV_IMAGE}:${DEV_IMAGE_TAG} AS builder

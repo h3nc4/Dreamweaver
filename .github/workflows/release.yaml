@@ -108,8 +108,9 @@ jobs:
       - name: Run docker/login-action
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build image
         run: ./scripts/build-iso.sh -d "${{ matrix.distro }}"
       # Nothing is signed before this passes: a published image no UEFI machine can boot
@@ -160,8 +161,9 @@ jobs:
       - name: Run docker/login-action
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Confirm the runner has KVM
         run: test -e /dev/kvm
       - name: Build the unattended test image

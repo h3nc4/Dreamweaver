@@ -45,7 +45,7 @@ OUT_DIR='scratch/vm'
 RESET=''
 DISK_ONLY=''
 
-DEV_IMAGE_REPO="${DEV_IMAGE_REPO:-${DOCKERHUB_USERNAME:-h3nc4}/dreamweaver-dev}"
+DEV_IMAGE_REPO="${DEV_IMAGE_REPO:-$(./scripts/devcontainer-image.sh -r)}"
 
 die() {
 	echo "$0: $*" >&2

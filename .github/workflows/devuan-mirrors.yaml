@@ -47,7 +47,13 @@ jobs:
           ref: master
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0 # dev-image diffs against the base to spot image changes
-      - name: Run docker/login-action
+      - name: Run docker/login-action for ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run docker/login-action for Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
