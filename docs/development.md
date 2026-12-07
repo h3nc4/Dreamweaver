@@ -12,7 +12,7 @@ Docker. The dev container holds the toolchain, and being asked to install `xorri
 
 ## Getting a dev container
 
-The image is the one the image key of `.devcontainer.json` pins, such as `h3nc4/dreamweaver-dev:2`. A pull request that changes the image moves that pin, and the merge publishes it. Until the pinned tag is on Docker Hub, build it locally:
+The image is the one the image key of `.devcontainer.json` pins, such as `ghcr.io/h3nc4/dreamweaver-dev:2`. A pull request that changes the image moves that pin, and the merge publishes it. Until the pinned tag is on GitHub Container Registry, build it locally:
 
 ```sh
 ./scripts/build-dev-image.sh
@@ -28,7 +28,7 @@ docker run --rm -it \
   -v "${PWD}:/workspaces/Dreamweaver" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --device /dev/kvm \
-  h3nc4/dreamweaver-dev:1 bash
+  ghcr.io/h3nc4/dreamweaver-dev:1 bash
 ```
 
 `scripts/entrypoint.sh` then reconciles the container with the host:
