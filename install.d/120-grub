@@ -32,7 +32,15 @@ as_root touch /etc/default/grub
 
 set_grub GRUB_DEFAULT 0
 set_grub GRUB_TIMEOUT 0
-set_grub GRUB_DISTRIBUTOR Debian
+# grub-install names the EFI directory after it, so it keeps the base's name as dreamweaver-base does.
+# shellcheck disable=SC1090,SC2031
+base_name() (
+	f=/usr/lib/os-release.base-files
+	[ -e "${f}" ] || f=/etc/os-release
+	. "${f}"
+	printf '%s\n' "${NAME}"
+)
+set_grub GRUB_DISTRIBUTOR "\"$(base_name)\""
 set_grub GRUB_CMDLINE_LINUX_DEFAULT '"quiet"'
 set_grub GRUB_DISABLE_OS_PROBER true
 set_grub GRUB_BACKGROUND /boot/grub/end.jpg
