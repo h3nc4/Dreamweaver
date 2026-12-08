@@ -201,6 +201,24 @@ read_packages() {
 	scripts/package-sources.sh -t "Packages installed from $(basename "${ISO}")" \
 		-p "${_flags}" "${_txt}" >"${OUT_DIR}/$1-packages.md"
 	echo "# $1: ${_got} packages, listed in ${OUT_DIR}/$1-packages.md"
+
+	grep -q 'DREAMWEAVER-OS-RELEASE dreamweaver' "${OUT_DIR}/$1-packages.raw" ||
+		die "$1: os-release does not name Dreamweaver. See ${OUT_DIR}/$1-packages.raw"
+	_want='dreamweaver-base dreamweaver-core'
+	for _f in ${_flags}; do
+		case "${_f}" in
+		-x) _want="${_want} dreamweaver-gui dreamweaver-xorg" ;;
+		-o) _want="${_want} dreamweaver-opt" ;;
+		-d) _want="${_want} dreamweaver-dev" ;;
+		-g) _want="${_want} dreamweaver-games" ;;
+		-v) _want="${_want} dreamweaver-virt" ;;
+		*) ;;
+		esac
+	done
+	for _p in ${_want}; do
+		grep -q "^ii *${_p} " "${_txt}" || die "$1: ${_p} is not installed. See ${_txt}"
+	done
+	echo "# $1: installed ${_want}"
 }
 
 test_firmware() {

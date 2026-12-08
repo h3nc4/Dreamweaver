@@ -178,7 +178,9 @@ $ doas apt full-upgrade
 
 The system tracks the testing release, so new package versions arrive continuously rather than at point releases.
 
-Dreamweaver itself has no package. To move to a newer Dreamweaver, which may change the package set or the configuration, download the latest `dreamweaver.tar.gz` and run its installer again with the same flags as the first time:
+The installer adds the `apt.h3nc4.com` repository and installs Dreamweaver as packages. The same upgrade then moves the package set, the `os-release` identity and the GRUB defaults to each new Dreamweaver release.
+
+The configuration has no package. To pick up a newer one, download the latest `dreamweaver.tar.gz` and run its installer again with the same flags as the first time:
 
 ```console
 $ wget -qO- https://github.com/h3nc4/Dreamweaver/releases/latest/download/dreamweaver.tar.gz | tar xzf -

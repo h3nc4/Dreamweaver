@@ -9,9 +9,12 @@ set -e
 # shellcheck source=lib/common
 . "$(dirname "$0")/../lib/common"
 
-# One wallpaper, never overwritten: the user owns this directory.
+# One wallpaper, never overwritten: the user owns this directory. A link to the copy
+# dreamweaver-branding installs, so a release that changes the picture changes it here.
 
 DEST="${DW_HOME}/media/wallpapers"
 mkdir -p "${DEST}"
-[ -f "${DEST}/landscape.jpg" ] && skip 'wallpaper already in place'
-cp "${DW_ROOT}/pics/landscape.jpg" "${DEST}/landscape.jpg"
+if [ -e "${DEST}/landscape.jpg" ] || [ -L "${DEST}/landscape.jpg" ]; then
+	skip 'wallpaper already in place'
+fi
+ln -s /usr/share/backgrounds/dreamweaver/landscape.jpg "${DEST}/landscape.jpg"
