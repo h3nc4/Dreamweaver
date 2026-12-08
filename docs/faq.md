@@ -88,7 +88,7 @@ Write the image to the stick as it is, with a raw image writer. This erases ever
 
 ### Does it work with Secure Boot?
 
-The Debian image boots with Secure Boot on. Dreamweaver changes only the installer's initrd and leaves Debian's signed shim, GRUB and kernel as they are. Under UEFI firmware with Secure Boot enforced and the Microsoft keys enrolled, the Debian image boots to the installer. Booting the installed system with Secure Boot on has not been tested.
+The Debian image boots with Secure Boot on. Dreamweaver changes only the installer's initrd and leaves Debian's signed shim, GRUB and kernel as they are. Under UEFI firmware with Secure Boot enforced and the Microsoft keys enrolled, the Debian image boots to the installer. A plain Debian install with the `dreamweaver-base` package added, and its GRUB reinstalled after that, booted twice with Secure Boot enforced and kept its loader in `EFI/debian`. A system installed from the Debian image has not been tested booting with Secure Boot on.
 
 The Devuan image does not boot with Secure Boot on. The firmware refuses its loader with `Access Denied`, as it refuses the upstream Devuan 6.1.1 netinst image. Turn Secure Boot off in the firmware setup to install from it.
 
