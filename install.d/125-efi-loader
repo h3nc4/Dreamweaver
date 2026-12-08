@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+# Copyright (C) 2026  Henrique Almeida <me@h3nc4.com>
+#
+# This file is part of Dreamweaver, and is free software under the GNU General Public
+# License version 3 or later. See the LICENSE file for details.
+
+set -e
+# shellcheck source=lib/common
+. "$(dirname "$0")/../lib/common"
+
+# debian-installer's grub 2.12 puts a Devuan loader in EFI/debian, and the grub 2.14 that
+# 020-system-upgrade brings adds EFI/devuan and boots it first, leaving EFI/debian stale.
+
+ESP=/boot/efi
+KEEP="${ESP}/EFI/devuan"
+STALE="${ESP}/EFI/debian"
+
+[ "$(dw_distro)" = devuan ] || skip 'only a Devuan install has a second loader'
+[ -d /sys/firmware/efi ] || skip 'not booted under UEFI'
+
+# The ESP is mounted umask=0077, so only root sees inside it.
+on_esp() { as_root test "$@"; }
+
+on_esp -d "${STALE}" || skip "no ${STALE}"
+on_esp -d "${KEEP}" || skip "no ${KEEP} to replace it"
+command -v efibootmgr >/dev/null 2>&1 || skip 'no efibootmgr'
+
+# Both must start this system's /boot, or the stale one belongs to another install.
+uuid="$(as_root grub-probe --target=fs_uuid /boot/grub)"
+for d in "${KEEP}" "${STALE}"; do
+	as_root grep -qF "${uuid}" "${d}/grub.cfg" 2>/dev/null ||
+		skip "${d} does not start this system, so ${STALE} stays"
+done
+! on_esp -e "${STALE}/shimx64.efi" || on_esp -e "${KEEP}/shimx64.efi" ||
+	skip "${KEEP} has no shim, so ${STALE} stays for Secure Boot"
+
+part="$(as_root blkid -s PARTUUID -o value "$(findmnt -no SOURCE "${ESP}")")"
+[ -n "${part}" ] || skip "no partition UUID for ${ESP}"
+vars="$(as_root efibootmgr -v)"
+entries="$(printf '%s\n' "${vars}" | grep '^Boot[0-9A-Fa-f]\{4\}' | grep -iF "${part}")" || :
+first="$(printf '%s\n' "${vars}" | sed -n 's/^BootOrder: \([0-9A-Fa-f]\{4\}\).*/\1/p')"
+loader="$(printf '%s\n' "${entries}" | grep "^Boot${first:-none}" |
+	sed -n 's/.*\\EFI\\devuan\\\([^\\)]*\).*/\1/Ip')"
+if [ -z "${loader}" ] || ! on_esp -e "${KEEP}/${loader}"; then
+	skip "${KEEP} is not first in BootOrder, so ${STALE} stays"
+fi
+
+# The entries go first, so a failure leaves the directory they point at.
+for n in $(printf '%s\n' "${entries}" | grep -i '[\]EFI[\]debian[\]' |
+	sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p'); do
+	as_root efibootmgr -q -b "${n}" -B || skip "could not delete Boot${n}, so ${STALE} stays"
+	log "removed Boot${n}"
+done
+as_root rm -rf "${STALE}"
+log "removed ${STALE}, Boot${first} starts ${KEEP}/${loader}"
