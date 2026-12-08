@@ -74,8 +74,18 @@ for _cat in $(dw_categories); do
 	set -- "$@" "dreamweaver-${_cat}"
 done
 
+# dreamweaver-base 4.1.0 leaves Devuan testing's two-word VERSION_CODENAME unquoted, so
+# update-grub fails sourcing os-release. Quoting it lets dpkg finish.
+repair_os_release() {
+	grep -q '^VERSION_CODENAME=[^"].* ' /usr/lib/os-release 2>/dev/null || return 1
+	warn 'quoting VERSION_CODENAME in /usr/lib/os-release'
+	as_root sed -i 's/^VERSION_CODENAME=\([^"].*\)$/VERSION_CODENAME="\1"/' /usr/lib/os-release
+	DEBIAN_FRONTEND=noninteractive as_root dpkg --configure -a
+}
+
 log "installing $*"
-apt_install "$@" || die "could not install the Dreamweaver packages from ${REPO}"
+apt_install "$@" || { repair_os_release && apt_install "$@"; } ||
+	die "could not install the Dreamweaver packages from ${REPO}"
 
 # Turning Recommends on here would pull in those of every dependency too. Only the
 # metapackages' own are wanted, the third-party packages whose repositories 060 adds.
