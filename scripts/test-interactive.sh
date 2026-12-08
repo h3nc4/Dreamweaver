@@ -218,6 +218,7 @@ SEED="${OUT_DIR}/seed.cfg"
 
 			d-i preseed/late_command string \
 				mv /late-command /target/root/; \
+				rm -f /usr/lib/finish-install.d/94preserve-grub-branding; \
 				cp /tmp/dw.profile /target/root/dreamweaver.profile; \
 				if [ -f /cdrom/dreamweaver.tar.gz ]; then \
 					cp /cdrom/dreamweaver.tar.gz /target/root/; \

@@ -35,7 +35,7 @@ done
 ! on_esp -e "${STALE}/shimx64.efi" || on_esp -e "${KEEP}/shimx64.efi" ||
 	skip "${KEEP} has no shim, so ${STALE} stays for Secure Boot"
 
-part="$(as_root blkid -s PARTUUID -o value "$(findmnt -no SOURCE "${ESP}")")"
+part="$(as_root blkid -s PARTUUID -o value "$(findmnt -no SOURCE "${ESP}")")" || :
 [ -n "${part}" ] || skip "no partition UUID for ${ESP}"
 vars="$(as_root efibootmgr -v)"
 entries="$(printf '%s\n' "${vars}" | grep '^Boot[0-9A-Fa-f]\{4\}' | grep -iF "${part}")" || :
