@@ -98,7 +98,6 @@ done
 ################################################################################
 # Metapackages
 
-# The parsing install.d/070-packages does, through dw_package_list in lib/common.
 names() { sed -e 's/#.*//' -e 's/[[:space:]]*//g' -e '/^$/d' "$1"; }
 
 # The first sentence of the comment under the licence header, as description lines.

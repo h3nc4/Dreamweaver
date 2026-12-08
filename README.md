@@ -100,7 +100,7 @@ The installation is a set of numbered steps under `install.d/`, and any of them 
 $ ./install --list                  # the steps, in order
 $ ./install --dry-run -d            # what -d would run, without running it
 $ ./install --only 070-packages     # just the packages
-$ ./install --from 120-grub         # resume from a step
+$ ./install --from 090-firefox      # resume from a step
 ```
 
 The package set is defined in `packages/`, one file per category, with a per-distribution file alongside it where the two bases differ.
@@ -114,7 +114,7 @@ Dreamweaver is also built as Debian packages, from the sources in `deb/`:
 - **`dreamweaver-archive-keyring`** and **`dreamweaver-apt-source`**: the signing key and the sources entry for the `dreamweaver` suite of `apt.h3nc4.com`, which serves both bases.
 - **`dreamweaver-<set>`**: one metapackage per file in `packages/`, which pulls in that set.
 
-The packages are not published yet, so the images and the script remain the way to install Dreamweaver.
+Both the images and `./install` add `apt.h3nc4.com` and install `dreamweaver-base` with the metapackage of each chosen set, so `apt upgrade` moves an installed system to the next release. If `apt.h3nc4.com` does not answer, the install stops at `070-packages`, and `./install --from 070` resumes it once it does.
 
 ## Building
 

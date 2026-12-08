@@ -67,7 +67,7 @@ The hooks are installed by the entrypoint, not by a setup step:
 ./install --list                 # the modules, in run order
 ./install --dry-run -d -o        # what those flags would run
 ./install --only 070-packages    # one module
-./install --from 120-grub        # resume from here
+./install --from 090-firefox     # resume from here
 ./install --skip 110-fonts       # everything except this
 DW_DEV=1 ./install.d/200-dev-extras   # a module directly, no driver
 ```

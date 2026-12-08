@@ -9,14 +9,91 @@ set -e
 # shellcheck source=lib/common
 . "$(dirname "$0")/../lib/common"
 
-# The package set, from packages/ rather than from conditionals in here.
+# The package set, as dreamweaver-base and one metapackage per category from apt.h3nc4.com,
+# so apt upgrade moves it with each release.
 
-# shellcheck disable=SC2046 # the manifest is a word list by design
-set -- $(dw_package_list | sort -u)
-[ "$#" -gt 0 ] || die 'the package manifests resolved to nothing'
+need wget 020-system-upgrade
+need gpg 020-system-upgrade
 
-log "installing $# packages from: $(dw_categories | tr '\n' ' ')"
-apt_install "$@" || die 'package installation failed'
+REPO='https://apt.h3nc4.com'
+KEY='/usr/share/keyrings/h3nc4-apt.asc'
+KEY_FPR='13F99F470D1DED8047781E11FE06EC689335F63E'
+
+WORK="$(mktemp -d)"
+# shellcheck disable=SC2064
+trap "rm -rf '${WORK}'" EXIT INT TERM
+
+# Signed-By trusts every key in the file, so it must hold exactly the pinned one.
+key_ok() {
+	[ -s "$1" ] || return 1
+	_keys="$(GNUPGHOME="${WORK}" gpg --show-keys --with-colons "$1" 2>/dev/null)" || return 1
+	[ "$(printf '%s\n' "${_keys}" | grep -c '^pub:')" -eq 1 ] &&
+		printf '%s\n' "${_keys}" | grep -q "^fpr:::::::::${KEY_FPR}:"
+}
+
+################################################################################
+# The repository
+
+# Installing dreamweaver-archive-keyring needs its key already, so the key is fetched once,
+# checked against the fingerprint and put where the package then takes it over.
+if ! pkg_installed dreamweaver-archive-keyring || ! pkg_installed dreamweaver-apt-source; then
+	if ! key_ok "${KEY}"; then
+		wget -qO "${WORK}/key.asc" "${REPO}/h3nc4-apt.asc" ||
+			die "could not fetch the key from ${REPO}; rerun from 070 once it answers"
+		key_ok "${WORK}/key.asc" ||
+			die "the key from ${REPO} is not ${KEY_FPR}; refusing to trust it"
+		as_root install -D -m 0644 "${WORK}/key.asc" "${KEY}"
+		log "pinned the apt.h3nc4.com signing key ${KEY_FPR}"
+	fi
+
+	# Written under the package's own name, the entry would be a conffile dpkg stops to ask
+	# about, so it lives outside /etc/apt for these two calls.
+	mkdir -p "${WORK}/sources"
+	cat >"${WORK}/sources/bootstrap.sources" <<-SRC
+		Types: deb
+		URIs: ${REPO}
+		Suites: dreamweaver
+		Components: main
+		Signed-By: ${KEY}
+	SRC
+	set -- -o Dir::Etc::SourceList=/dev/null -o "Dir::Etc::SourceParts=${WORK}/sources"
+	as_root apt-get update -qq "$@" -o APT::Get::List-Cleanup=0 ||
+		die "apt-get update failed for ${REPO}"
+	apt_install "$@" dreamweaver-archive-keyring dreamweaver-apt-source ||
+		die "could not install the repository packages; rerun from 070 once ${REPO} answers"
+fi
+
+key_ok "${KEY}" || die "${KEY} is not ${KEY_FPR}"
+as_root apt-get update -qq || die 'apt-get update failed'
+
+################################################################################
+# The metapackages
+
+set -- dreamweaver-base
+for _cat in $(dw_categories); do
+	set -- "$@" "dreamweaver-${_cat}"
+done
+
+log "installing $*"
+apt_install "$@" || die "could not install the Dreamweaver packages from ${REPO}"
+
+# Turning Recommends on here would pull in those of every dependency too. Only the
+# metapackages' own are wanted, the third-party packages whose repositories 060 adds.
+recs="$(apt-cache show --no-all-versions "$@" 2>/dev/null |
+	sed -n 's/^Recommends: //p' | tr ',|' '\n' | awk '{ print $1 }' | sort -u)"
+avail=''
+for _r in ${recs}; do
+	if apt-cache policy "${_r}" 2>/dev/null | grep -q 'Candidate: [^(]'; then
+		avail="${avail} ${_r}"
+	else
+		warn "${_r} is recommended, but no configured repository offers it"
+	fi
+done
+if [ -n "${avail}" ]; then
+	log "installing the recommended${avail}"
+	# shellcheck disable=SC2086 # a word list
+	apt_install ${avail} || die "could not install${avail}"
+fi
 
 # Fills the command-not-found cache. Not worth stopping for.
 as_root apt-get update -qq || :
