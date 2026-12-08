@@ -94,17 +94,24 @@ fi
 # Distribution and init system are separate questions. Conflating them is why the old
 # script picked its apt mirror by looking for systemctl.
 
+# Parsed rather than sourced: dreamweaver-base 4.1.0 leaves a value with a space unquoted on
+# Devuan testing, which a shell runs as a command.
+dw_os_release() {
+	sed -n "s/^$1=//p" /etc/os-release 2>/dev/null | tr -d "\"'"
+}
+
+# dreamweaver-base sets ID=dreamweaver and keeps the base first in ID_LIKE.
 dw_distro() {
-	if [ -r /etc/os-release ]; then
-		# dreamweaver-base sets ID=dreamweaver and keeps the base first in ID_LIKE.
-		# shellcheck disable=SC1091
-		(. /etc/os-release && case "${ID:-}" in
-		dreamweaver) _like="${ID_LIKE:-debian}" && printf '%s\n' "${_like%% *}" ;;
-		*) printf '%s\n' "${ID:-debian}" ;;
-		esac)
-	else
-		printf 'debian\n'
-	fi
+	_id="$(dw_os_release ID)"
+	case "${_id}" in
+	dreamweaver)
+		_like="$(dw_os_release ID_LIKE)"
+		_like="${_like%% *}"
+		printf '%s\n' "${_like:-debian}"
+		;;
+	'') printf 'debian\n' ;;
+	*) printf '%s\n' "${_id}" ;;
+	esac
 }
 
 # Asks what /sbin/init will boot, since the image install runs in a chroot whose PID 1 is
@@ -222,11 +229,10 @@ apt_install() {
 }
 
 ################################################################################
-# Package manifests
+# Package categories
 #
-# packages/<category>.list applies to every base and packages/<category>.<distro>.list to
-# one, both optional. One package per line, # starts a comment, which is where the reason
-# for a package lives.
+# One dreamweaver-<category> metapackage per packages/<category>.list, which 070-packages
+# installs for the flags set.
 
 dw_categories() {
 	printf 'core\n'
@@ -237,15 +243,4 @@ dw_categories() {
 	enabled "${DW_GAMES}" && printf 'games\n'
 	enabled "${DW_VIRT}" && printf 'virt\n'
 	return 0
-}
-
-dw_package_list() {
-	dw_categories | while read -r _cat; do
-		for _f in \
-			"${DW_ROOT}/packages/${_cat}.list" \
-			"${DW_ROOT}/packages/${_cat}.${DW_DISTRO}.list"; do
-			[ -r "${_f}" ] || continue
-			sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' "${_f}"
-		done
-	done
 }

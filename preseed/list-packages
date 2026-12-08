@@ -32,6 +32,7 @@ chroot /target dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version} ${sou
 
 {
 	echo DREAMWEAVER-PACKAGES-BEGIN
+	echo "DREAMWEAVER-OS-RELEASE $(sed -n 's/^ID=//p' /target/etc/os-release | tr -d '"')"
 	cat /tmp/dw-packages.profile "${list}"
 } >/dev/console
 

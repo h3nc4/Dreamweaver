@@ -27,7 +27,7 @@ install | upgrade)
 		echo 'NAME="Dreamweaver"'
 		echo 'VERSION_ID="@VERSION@"'
 		echo 'VERSION="@VERSION@"'
-		[ -z "${codename}" ] || echo "VERSION_CODENAME=${codename}"
+		[ -z "${codename}" ] || echo "VERSION_CODENAME=\"${codename}\""
 		echo 'ID=dreamweaver'
 		echo "ID_LIKE=\"${like}\""
 		echo 'HOME_URL="https://github.com/h3nc4/Dreamweaver"'

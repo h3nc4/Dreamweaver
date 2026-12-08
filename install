@@ -25,7 +25,7 @@
 #
 #   ./install --list
 #   ./install --only 070-packages
-#   ./install --from 120-grub
+#   ./install --from 090-firefox
 #   DW_DEV=1 ./install.d/200-dev-extras
 #
 # Running a module twice equals running it once, which is what makes re-running this after
