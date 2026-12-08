@@ -208,10 +208,26 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  debs:
+    name: Build Packages
+    runs-on: ubuntu-latest
+    needs: prepare
+    steps:
+      - name: Run actions/checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build packages
+        run: ./scripts/build-debs.sh
+      - name: Run actions/upload-artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: debs
+          path: dist/*.deb
+          retention-days: 1
+
   release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [prepare, payload, images, packages]
+    needs: [prepare, payload, images, packages, debs]
     permissions:
       contents: write
     env:
@@ -237,6 +253,10 @@ jobs:
             test -s "dist/dreamweaver-${VERSION}-${distro}-amd64.iso.asc"
             test -s "dist/dreamweaver-${VERSION}-${distro}-packages.md"
           done
+          ls dist/dreamweaver-*_all.deb
+          for deb in dist/*.deb; do
+            test -s "${deb}"
+          done
       # Release assets cannot alias one another, so the README's latest/download links need
       # a real file under a name without the version.
       - name: Copy images to stable names
@@ -249,7 +269,7 @@ jobs:
         run: echo "$GPG_PRIVATE_KEY" | gpg --batch --import
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-      - name: Sign package lists and checksums
+      - name: Sign packages, package lists and checksums
         run: |
           set -e
           sign() {
@@ -260,6 +280,9 @@ jobs:
           }
           for list in dist/dreamweaver-*-packages.md; do
             sign "${list}"
+          done
+          for deb in dist/*.deb; do
+            sign "${deb}"
           done
           (cd dist && sha256sum -- *) >SHA256SUMS
           mv SHA256SUMS dist/SHA256SUMS
@@ -275,3 +298,16 @@ jobs:
         with:
           body_path: release-notes.md
           files: dist/*
+      - name: Run actions/create-github-app-token
+        if: github.event_name == 'push'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: "4811373"
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          repositories: apt
+      - name: Ask h3nc4/apt to rebuild the index
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api repos/h3nc4/apt/dispatches -f event_type=package-released -f "client_payload[repository]=${GITHUB_REPOSITORY}"
