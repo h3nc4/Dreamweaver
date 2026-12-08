@@ -15,7 +15,10 @@ need wget 020-system-upgrade
 need gpg 020-system-upgrade
 
 KEYRING='/usr/share/keyrings/dreamweaver.gpg'
-BASE='https://github.com/h3nc4/dotfiles/releases/latest/download'
+BASE="${DW_DOTFILES_URL:-https://github.com/h3nc4/dotfiles/releases/latest/download}"
+CONF="${DW_HOME}/.config"
+# What the last release put in ${CONF}, so a path a newer release drops can be removed.
+MANIFEST="${CONF}/.dotfiles-manifest"
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
 
@@ -25,8 +28,65 @@ gpg --no-default-keyring --keyring "${KEYRING}" \
 	--verify "${TMP}/dotfiles.tar.gz.asc" "${TMP}/dotfiles.tar.gz" 2>/dev/null ||
 	die 'the dotfiles release is not signed by the Dreamweaver key'
 
-mkdir -p "${DW_HOME}/.config"
-tar --strip-components=1 -C "${DW_HOME}/.config" -xf "${TMP}/dotfiles.tar.gz"
+mkdir -p "${TMP}/release"
+tar --strip-components=1 -C "${TMP}/release" -xf "${TMP}/dotfiles.tar.gz"
 
-[ -r "${DW_HOME}/.config/env" ] ||
+# One line per path: type, sha256 of the content or link target, path. Sorted, so an
+# unchanged release writes an identical file.
+describe() {
+	_link="$(readlink "$1/$2")" && printf 'l %s %s\n' \
+		"$(printf '%s' "${_link}" | sha256sum | cut -d' ' -f1)" "$2" && return 0
+	[ -d "$1/$2" ] && printf 'd - %s\n' "$2" && return 0
+	[ -f "$1/$2" ] && printf 'f %s %s\n' "$(sha256sum <"$1/$2" | cut -d' ' -f1)" "$2" && return 0
+	return 1
+}
+
+(cd "${TMP}/release" && find . -mindepth 1 -print) | sed 's,^\./,,' | LC_ALL=C sort |
+	while IFS= read -r p; do describe "${TMP}/release" "${p}"; done >"${TMP}/manifest"
+
+# The path field starts after the type and the 64-character hash, or the dash of a
+# directory, so a path holding spaces survives.
+path_of() { awk '{ print substr($0, length($1) + length($2) + 3) }'; }
+
+# Removed only while it still holds what the release installed, and never under private/ or
+# through a symlinked directory, where the path may lead into data kept elsewhere.
+prune() {
+	_rel="$1"
+	case "/${_rel}/" in */private/*) return 0 ;; *) ;; esac
+	_dir="$(dirname "${_rel}")"
+	[ "$(cd -P "${CONF}/${_dir}" 2>/dev/null && pwd)" = "$(cd -P "${CONF}" && pwd)/${_dir}" ] ||
+		[ "${_dir}" = '.' ] || return 0
+	if [ "$2" = 'd' ]; then
+		[ -d "${CONF}/${_rel}" ] && [ ! -L "${CONF}/${_rel}" ] &&
+			rmdir "${CONF}/${_rel}" 2>/dev/null && log "removed ${_rel}/"
+		return 0
+	fi
+	if [ "$(describe "${CONF}" "${_rel}" 2>/dev/null)" = "$3" ]; then
+		rm -f "${CONF}/${_rel}"
+		log "removed ${_rel}, which the release no longer contains"
+	elif [ -e "${CONF}/${_rel}" ] || [ -L "${CONF}/${_rel}" ]; then
+		warn "kept ${_rel}: the release dropped it, but it changed since it was installed"
+	fi
+}
+
+mkdir -p "${CONF}"
+
+if [ -r "${MANIFEST}" ]; then
+	path_of <"${TMP}/manifest" >"${TMP}/keep"
+	# Deepest first, so a directory is empty by the time its turn comes.
+	while IFS= read -r line; do
+		rel="$(printf '%s\n' "${line}" | path_of)"
+		grep -qxF -- "${rel}" "${TMP}/keep" || printf '%s\n' "${line}"
+	done <"${MANIFEST}" | LC_ALL=C sort -r -k3 |
+		while IFS= read -r line; do
+			prune "$(printf '%s\n' "${line}" | path_of)" "${line%% *}" "${line}"
+		done
+fi
+
+tar --strip-components=1 -C "${CONF}" -xf "${TMP}/dotfiles.tar.gz"
+
+[ -r "${CONF}/env" ] ||
 	die 'the dotfiles release did not contain .config/env'
+
+cmp -s "${TMP}/manifest" "${MANIFEST}" 2>/dev/null ||
+	{ cp "${TMP}/manifest" "${MANIFEST}.new" && mv "${MANIFEST}.new" "${MANIFEST}"; }
