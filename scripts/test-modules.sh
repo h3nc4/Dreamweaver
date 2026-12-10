@@ -155,12 +155,16 @@ docker run -d --name "${CONTAINER}" \
 # The tree is mounted read-only and copied in, since the modules write into it and would
 # otherwise fail for the wrong reason.
 #
+# The Devuan image leaves /usr and /usr/sbin world-writable, which adduser's taint check
+# refuses, so the chmod below sets what a real install has.
+#
 # tar rather than cp -a for the one thing cp cannot do: skip scratch/, which holds test
 # disks. cp -a copied tens of gigabytes into the container's writable layer.
 docker exec "${CONTAINER}" sh -c '
 	mkdir -p /work &&
 		tar -C /dreamweaver --exclude=./scratch -cf - . | tar -C /work -xf - &&
 		chmod 755 /work &&
+		chmod go-w /usr /usr/sbin &&
 		apt-get update -qq' >/dev/null
 
 # The user and doas exactly as ./bootstrap sets them up. The modules below run in a login
@@ -178,9 +182,12 @@ if [ -z "${ALL}" ]; then
 		ca-certificates gnupg wget bindfs >/dev/null
 fi
 
+# su - resets the environment, which would drop the flags the container was started with.
+KEEPENV='DW_USER,DW_HOME,DW_OPT,DW_DEV,DW_GAMES,DW_VIRT,DW_XORG,DW_GUI'
+
 run_module() {
 	if [ -n "${DOAS}" ]; then
-		docker exec "${CONTAINER}" su - dreamweaver -c "/work/install.d/$1"
+		docker exec "${CONTAINER}" su -w "${KEEPENV}" - dreamweaver -c "/work/install.d/$1"
 	else
 		docker exec -w /work "${CONTAINER}" "./install.d/$1"
 	fi
