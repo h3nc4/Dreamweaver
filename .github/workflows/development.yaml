@@ -60,7 +60,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Run h3nc4/dev-image-action/share
         id: dev
-        uses: h3nc4/dev-image-action/share@f7c620dd589b7ee84c3dcadce0334b43a5ac1ac3 # v3
+        uses: h3nc4/dev-image-action/share@e83deaa11404399df4bef5a93a0f385fc9b01ce1 # v3
 
   checks:
     name: Validate Codebase
@@ -77,7 +77,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Run h3nc4/dev-image-action
-        uses: h3nc4/dev-image-action@f7c620dd589b7ee84c3dcadce0334b43a5ac1ac3 # v3
+        uses: h3nc4/dev-image-action@e83deaa11404399df4bef5a93a0f385fc9b01ce1 # v3
         with:
           image: ${{ needs.dev-image.outputs.image }}
           artifact: ${{ needs.dev-image.outputs.artifact }}
@@ -138,7 +138,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Run h3nc4/dev-image-action
-        uses: h3nc4/dev-image-action@f7c620dd589b7ee84c3dcadce0334b43a5ac1ac3 # v3
+        uses: h3nc4/dev-image-action@e83deaa11404399df4bef5a93a0f385fc9b01ce1 # v3
         with:
           image: ${{ needs.dev-image.outputs.image }}
           artifact: ${{ needs.dev-image.outputs.artifact }}
@@ -169,6 +169,6 @@ jobs:
       actions: write
     steps:
       - name: Run h3nc4/dev-image-action/cleanup
-        uses: h3nc4/dev-image-action/cleanup@f7c620dd589b7ee84c3dcadce0334b43a5ac1ac3 # v3
+        uses: h3nc4/dev-image-action/cleanup@e83deaa11404399df4bef5a93a0f385fc9b01ce1 # v3
         with:
           artifact: ${{ needs.dev-image.outputs.artifact }}
