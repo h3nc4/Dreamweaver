@@ -59,7 +59,7 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Run h3nc4/dev-image-action
-        uses: h3nc4/dev-image-action@f7c620dd589b7ee84c3dcadce0334b43a5ac1ac3 # v3
+        uses: h3nc4/dev-image-action@e83deaa11404399df4bef5a93a0f385fc9b01ce1 # v3
       - name: Regenerate the list
         run: $DEV_RUN -c './scripts/devuan-mirrors.sh'
       - name: Open a pull request
