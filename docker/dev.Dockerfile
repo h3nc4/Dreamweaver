@@ -32,7 +32,7 @@ ARG DEVUAN_CD_FINGERPRINT="185E56E98DA03B6CEADAC81983161D4768BE620B"
 
 ################################################################################
 # Debian main stage
-FROM docker.io/library/debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2 AS main
+FROM docker.io/library/debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c AS main
 ARG USER
 ARG UID
 ARG GID
