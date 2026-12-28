@@ -21,7 +21,7 @@
 # `--output type=local,dest=.` drops in the working directory.
 
 ARG DEV_IMAGE="ghcr.io/h3nc4/dreamweaver-dev"
-ARG DEV_IMAGE_TAG="latest@sha256:c8490289721233688638bcdad97f963822ce7ed0fdf7e8f4ffe1aaa8ec22c86c"
+ARG DEV_IMAGE_TAG="latest@sha256:18242842c7873c70abcfa60ee27c6a44d0188227ac631814175a0caf2c08ebfe"
 
 FROM ${DEV_IMAGE}:${DEV_IMAGE_TAG} AS builder
 
